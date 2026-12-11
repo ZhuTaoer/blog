@@ -1,0 +1,42 @@
+---
+title: "给 Astro 博客接入 Waline 评论"
+excerpt: "记录 Waline 在 Vercel 上的部署、Neon 数据库初始化、Astro 接入和线上排查过程。"
+pub_date: "2026-12-11"
+tags: ["Interests"]
+authors: ["Zhu Tao"]
+draft: false
+---
+
+我把 Waline 评论服务和 Astro 博客部署成两个独立的 Vercel 项目。Waline 提供评论 API，Neon PostgreSQL 保存评论和用户数据。Astro 在构建时读取评论服务的公开地址，浏览器打开文章后再向 Waline 请求评论。
+
+## 1. 部署 Waline 并连接 Neon
+
+在 Vercel 创建 Waline 项目。本博客使用独立的 `walline-comment` 项目。如果使用博客仓库里的服务端代码，导入仓库后把 **Root Directory** 设为 `waline-server`。具体入口和依赖以所选仓库为准。 [Waline 的 Vercel 部署指南](https://waline.js.org/en/guide/deploy/vercel.html)
+
+在 Vercel 的 **Storage** 中将 Neon 数据库连接到 Waline 项目。打开 Neon 的 **SQL Editor**，在目标数据库执行官方建表脚本，创建评论和用户所需的表。 [Waline PostgreSQL 建表脚本](https://github.com/walinejs/waline/blob/main/assets/waline.pgsql)
+
+在 Waline 项目的环境变量中确认 `PG_HOST`、`PG_PORT`、`PG_DB`、`PG_USER`、`PG_PASSWORD` 和 `PG_SSL=true`。Neon 集成若已提供 Waline 支持的 `POSTGRES_*` 别名，可以沿用这些值。另为 `JWT_TOKEN` 生成独立的随机密钥。数据库凭据和签名密钥只保存在服务端。 [Waline 服务端变量参考](https://waline.js.org/en/reference/server/env.html)
+
+重新部署 Waline 后，打开服务域名下的 `/ui/register` 创建管理员。第一个注册的账号会获得管理员权限。
+
+## 2. 接入 Astro 文章页
+
+博客使用 `@waline/client`，在 `src/components/WalineComments.astro` 中导入客户端和默认样式，通过 `init()` 将评论区挂载到页面。共享的 `src/layouts/PostLayout.astro` 在文章正文和分享按钮之后渲染这个组件，因此新文章也会自动带上评论区。
+
+在本地 `.env` 和 Vercel **博客项目**的 Production 环境中设置同一个公开地址。
+
+```dotenv
+PUBLIC_WALINE_SERVER_URL=https://walline-comment-alpha.vercel.app
+```
+
+Astro 在构建时读取这个变量。保存 Vercel 配置后，需要从包含评论组件的提交重新构建博客。变量为空时，组件会隐藏评论区。
+
+## 3. 统一评论区配色
+
+博客使用黑色背景。评论组件通过 Waline 的 CSS 变量复用站点配色，例如让 `--waline-bg-color` 使用 `var(--background-color)`，让 `--waline-color` 使用 `var(--text-color)`。边框使用淡化的正文颜色，并去掉默认阴影，让表单融入正文。
+
+## 4. 检查线上效果
+
+先访问 Waline 正式域名上的 `/comment?path=%2Fblog%2Fblogsetting%2F&page=1&pageSize=1`。正常响应是 JSON，`data: []` 表示这篇文章目前没有评论。再打开博客文章，确认表单可见且没有加载错误。若要验证写入，可以在自己的文章下发布测试评论，刷新后检查是否还能读到。
+
+这次排查时，Vercel 有一份状态为 Ready 的部署，但 Waline 正式域名返回 `404 DEPLOYMENT_NOT_FOUND`。先测试该部署自己的 URL，确认评论接口正常，再在 Vercel 将部署提升到 Production，并复测正式域名。若面板只提供 **Force Promote**，先查看会跳过哪些检查。这次经确认跳过了 Lint 和 TypeCheck，正式域名恢复后才接入博客。 [配置完成后的文章示例](https://www.zhutaoer.cn/blog/blogsetting/)
