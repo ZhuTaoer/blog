@@ -8,6 +8,7 @@ import PostAuthor from "@components/PostAuthor.astro";
 import RelatedPostArrowIcon from "@assets/icons/RelatedPostArrowIcon.astro";
 import { slugify } from "@utils/utils";
 import { formatDate } from "@js/global.js";
+import WalineComments from "@components/WalineComments.astro";
 
 import "@styles/post.css";
 import "@styles/post-content.css";
@@ -190,6 +191,7 @@ if(post.data.tags && post.data.tags.length > 0){
                   <small>{t.post.clipboard}</small>
               </div>
           </div>
+          <WalineComments />
         </div>
 
         <footer>
