@@ -31,8 +31,18 @@ const serverURL = import.meta.env.PUBLIC_WALINE_SERVER_URL?.trim();
     margin-top: 5rem;
   }
 
-  .waline-comments {
-    --waline-theme-color: currentColor;
-    --waline-active-color: currentColor;
+  .waline-comments #waline {
+    --waline-color: var(--text-color);
+    --waline-theme-color: var(--text-color);
+    --waline-active-color: var(--text-color-80);
+    --waline-white: var(--background-color);
+    --waline-bg-color: var(--background-color);
+    --waline-bg-color-light: color-mix(in srgb, var(--text-color) 4%, var(--background-color));
+    --waline-bg-color-hover: color-mix(in srgb, var(--text-color) 8%, var(--background-color));
+    --waline-border-color: var(--text-color-20);
+    --waline-border: 1px solid var(--waline-border-color);
+    --waline-box-shadow: none;
+    --waline-disable-bg-color: var(--waline-bg-color-light);
+    --waline-disable-color: var(--text-color-80);
   }
 </style>
