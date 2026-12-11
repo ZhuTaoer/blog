@@ -1,0 +1,38 @@
+---
+const serverURL = import.meta.env.PUBLIC_WALINE_SERVER_URL?.trim();
+---
+
+{
+  serverURL && (
+    <section class="waline-comments" aria-label="Comments">
+      <div id="waline" data-server-url={serverURL}></div>
+    </section>
+  )
+}
+
+<script>
+  import { init } from '@waline/client';
+  import '@waline/client/style';
+
+  const container = document.querySelector<HTMLElement>('#waline');
+  const serverURL = container?.dataset.serverUrl;
+
+  if (container && serverURL) {
+    init({
+      el: container,
+      serverURL,
+      dark: 'html[data-theme="dark"]',
+    });
+  }
+</script>
+
+<style is:global>
+  .waline-comments {
+    margin-top: 5rem;
+  }
+
+  .waline-comments {
+    --waline-theme-color: currentColor;
+    --waline-active-color: currentColor;
+  }
+</style>
